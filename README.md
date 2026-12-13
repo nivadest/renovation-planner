@@ -2,9 +2,13 @@
 
 A calm, mobile-friendly renovation planner. Static frontend on GitHub Pages; private cross-device storage uses a Cloudflare Worker + D1 (free plan, no paid services required).
 
-## Current deployment boundary
+## Deployment
 
-The frontend can be published without a backend, but **private board creation is deliberately disabled until a real API URL is configured**. There is no demo mode or local-only substitute. When the backend is missing, the landing page shows an explicit unavailable notice instead of a non-working create button. A public frontend is not proof of working live cloud sync. No actual renovation data or edit links belong in this repository.
+Frontend: https://nivadest.github.io/renovation-planner/
+
+API: https://renovation-planner-api.nivadest.workers.dev
+
+Storage: Cloudflare D1 `renovation-planner`, WEUR region, bound as `DB` in `wrangler.jsonc`. GitHub Actions variable `VITE_API_URL` selects this public endpoint. There is no demo mode or local-only substitute. No actual renovation data, edit links or backend credentials belong in this repository.
 
 ## Features
 
@@ -29,7 +33,7 @@ Use Node 22.12+ (tested on Node 26).
 
 Playwright launches a local Worker with a real local D1 SQLite database and a Vite frontend; it does not mock cloud persistence. Local data stays in ignored .wrangler/. Tests use synthetic data only. Browser tests cover creation, edits, completion and reversal, exact totals, XSS escaping, drag/reorder, parallel sorting, mobile touch, two isolated browser contexts, reload persistence, offline drafts, unauthorized access, validation and simultaneous-write conflicts. Tests do not prove a production backend deployment.
 
-## Connect and deploy the backend
+## Backend authorization and redeployment
 
 One-time owner action on the Mac running this project:
 
@@ -38,7 +42,7 @@ One-time owner action on the Mac running this project:
 
 Approve Cloudflare OAuth in the browser using an existing account. This explicit scope list excludes billing, account-wide Workers storage, zones, routes, AI and unrelated products. Wrangler automatically adds offline_access for token refresh. Add user:read only if user identity inspection is needed; it is not required for deploying this Worker/D1 backend. The --device flow avoids a localhost callback and is suitable when approving from a phone. Without --device, the supported callback defaults are localhost:8976 (override with --callback-host/--callback-port). --use-keyring is available for OS-keychain credential storage. No login is started by merely viewing --help or --scopes-list. If an account is needed, the owner must create a free account and accept its terms personally. No billing activation is necessary. Never paste account tokens into chat, frontend code or GitHub variables prefixed VITE_.
 
-Then the deployer can:
+The current account is already provisioned. Do not recreate the database. For a fresh account only, the provisioning procedure is:
 
 1. Run npx wrangler whoami and confirm the intended free account.
 2. Run npx wrangler d1 create renovation-planner. Put its database_id into the existing wrangler.jsonc binding, preserving the rest. The UUID is a public resource identifier, not a credential.
@@ -64,3 +68,19 @@ The frontend API origin is fixed at build time; private links cannot redirect cr
 ## Existing solutions considered
 
 SortableJS (MIT, maintained) provides tested touch/pointer drag rather than custom gesture code. Vite builds static assets. Cloudflare Workers + D1 provides server-side authorization and atomic writes on a free tier; GitHub Pages alone cannot safely store private synced task data. No public GitHub issues/gists are used as a database.
+
+## Live acceptance tests
+
+Run the same six browser suites against the deployed frontend and real remote D1:
+
+    TEST_BASE_URL=https://nivadest.github.io/renovation-planner/ TEST_API_URL=https://renovation-planner-api.nivadest.workers.dev npm run test:e2e
+
+Live tests create synthetic private boards with random capabilities. No tokens are logged or committed. They test actual production browser CORS, creation, isolated browser contexts, edits, notes, integer-cent totals, completion/reversal, reload persistence, task/group/phase dragging, parallel sorting, mobile touch, backup restore, and server-side authorization/conflict behavior. Keep any local test artifacts private.
+
+### Verified production acceptance — 2026-12-13
+
+All six browser suites passed against the public GitHub Pages frontend and the deployed HTTPS Worker with remote D1 (14.6 seconds). The tests used real browser requests and two isolated contexts, not API mocks. Four unit tests and the production build also passed. Direct HTTPS checks: health 200; unauthenticated board GET/PUT 401; listing path 404; permitted-origin CORS preflight 204. Worker version: `5c90c543-1f4f-429e-86a8-2bafa97e16ae`.
+
+Cloudflare account authorization uses only account:read, workers_scripts:write, d1:write plus Wrangler-managed offline_access. No billing was activated and no extra OAuth scopes were requested. The first workers.dev certificate needed several minutes to activate; HTTPS and browser sync were verified after activation.
+
+To start: open the app, choose **Create a private board**, then **Copy private link** and save/share that link privately. Anyone who holds it can view and edit. If a browser cached the earlier unavailable page, open `https://nivadest.github.io/renovation-planner/?v=2` or hard-refresh.

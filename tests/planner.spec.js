@@ -5,7 +5,7 @@ const api=process.env.TEST_API_URL||'http://127.0.0.1:8787';
 const auth=()=>randomBytes(32).toString('base64url');
 async function create(request,data=demo()){const token=auth();const res=await request.post(api+'/board',{headers:{Authorization:'Bearer '+token},data});expect(res.status()).toBe(201);return token;}
 const open=async(page,token)=>{await page.goto('./#edit='+token);await expect(page.getByRole('status')).toContainText('Synced');};
-const synced=async page=>await expect(page.getByRole('status')).toContainText('Synced');
+const synced=async page=>{await expect(page.locator('dialog')).toHaveCount(0);await expect(page.getByRole('status')).toContainText('Synced');};
 
 test('capability authorization, validation and atomic write conflicts',async({request})=>{expect((await request.get(api+'/board')).status()).toBe(401);expect((await request.get(api+'/board',{headers:{Authorization:'Bearer '+auth()}})).status()).toBe(404);expect((await request.get(api+'/boards')).status()).toBe(404);const token=await create(request,empty());const h={Authorization:'Bearer '+token};expect((await request.put(api+'/board',{headers:h,data:empty()})).status()).toBe(428);const body={...empty(),title:'Changed'};const results=await Promise.all([request.put(api+'/board',{headers:{...h,'If-Match':'1'},data:body}),request.put(api+'/board',{headers:{...h,'If-Match':'1'},data:body})]);expect(results.map(r=>r.status()).sort()).toEqual([200,409]);expect((await request.put(api+'/board',{headers:{...h,'If-Match':'2'},data:{...empty(),phases:[{id:'bad\"',name:'X',groups:[]}]}})).status()).toBe(400);const got=await request.get(api+'/board',{headers:h});expect(got.headers()['cache-control']).toBe('no-store');expect((await got.json()).version).toBe(2);});
 
