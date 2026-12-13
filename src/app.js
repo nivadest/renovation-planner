@@ -7,7 +7,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const money=n=>new Intl.NumberFormat('en-BE',{style:'currency',currency:'EUR'}).format(n/100);
 let board=null,version=0,token='',preview=false,busy=false,pending=false,conflict=false,status='',error='',cacheKey='',sortables=[],editing=false,refreshing=false;
 const clone=x=>structuredClone(x);
-const button=(label,action,attrs='',cls='')=>'<button class="'+cls+'" data-action="'+action+'" '+attrs+'>'+label+'</button>';
+const button=(label,action,attrs='',cls='')=>{const key=[action,...['p','g','t'].map(k=>attrs.match(new RegExp('data-'+k+'="([^"]*)"'))?.[1]||'')].join('|');return '<button class="'+cls+'" data-focus="'+esc(key)+'" data-action="'+action+'" '+attrs+'>'+label+'</button>';};
 const attrs=(p,g,t)=>'data-p="'+p+'"'+(g?' data-g="'+g+'"':'')+(t?' data-t="'+t+'"':'');
 function cache(){if(!preview&&cacheKey)try{sessionStorage.setItem(cacheKey,JSON.stringify({data:board,version,pending}));}catch{}}
 async function request(method,data,rev=version){const res=await fetch(API+'/board',{method,headers:{Authorization:'Bearer '+token,...(data?{'Content-Type':'application/json'}:{}),...(method==='PUT'?{'If-Match':String(rev)}:{})},body:data?JSON.stringify(data):undefined,cache:'no-store',signal:AbortSignal.timeout(15000)});const result=await res.json();if(!res.ok){const e=Error(result.error||'Sync failed');e.code=res.status;throw e;}return result;}
