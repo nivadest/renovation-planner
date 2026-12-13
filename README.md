@@ -4,7 +4,7 @@ A calm, mobile-friendly renovation planner. Static frontend on GitHub Pages; pri
 
 ## Current deployment boundary
 
-The frontend can be published without a backend, but **private board creation is deliberately disabled until a real API URL is configured**. The clearly labelled demo is temporary and not saved. A public frontend is not proof of working live cloud sync. No actual renovation data or edit links belong in this repository.
+The frontend can be published without a backend, but **private board creation is deliberately disabled until a real API URL is configured**. There is no demo mode or local-only substitute. When the backend is missing, the landing page shows an explicit unavailable notice instead of a non-working create button. A public frontend is not proof of working live cloud sync. No actual renovation data or edit links belong in this repository.
 
 ## Features
 
@@ -34,9 +34,9 @@ Playwright launches a local Worker with a real local D1 SQLite database and a Vi
 One-time owner action on the Mac running this project:
 
     cd /Users/niels/.openclaw/workspace/projects/renovation-planner
-    npx wrangler login
+    npx wrangler login --device --browser=false --scopes account:read workers_scripts:write d1:write
 
-Approve Cloudflare OAuth in the browser using an existing account. If an account is needed, the owner must create a free account and accept its terms personally. No billing activation is necessary. Never paste account tokens into chat, frontend code or GitHub variables prefixed VITE_.
+Approve Cloudflare OAuth in the browser using an existing account. This explicit scope list excludes billing, account-wide Workers storage, zones, routes, AI and unrelated products. Wrangler automatically adds offline_access for token refresh. Add user:read only if user identity inspection is needed; it is not required for deploying this Worker/D1 backend. The --device flow avoids a localhost callback and is suitable when approving from a phone. Without --device, the supported callback defaults are localhost:8976 (override with --callback-host/--callback-port). --use-keyring is available for OS-keychain credential storage. No login is started by merely viewing --help or --scopes-list. If an account is needed, the owner must create a free account and accept its terms personally. No billing activation is necessary. Never paste account tokens into chat, frontend code or GitHub variables prefixed VITE_.
 
 Then the deployer can:
 
